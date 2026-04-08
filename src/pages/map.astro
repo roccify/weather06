@@ -1,0 +1,843 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { cities } from '../data/cities';
+---
+
+<Layout title="Weather Map | WeatherLab">
+  <header class="header">
+    <div class="header-content">
+      <a href="/" class="logo-link">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2"/>
+              <path d="M12 20v2"/>
+              <path d="m4.93 4.93 1.41 1.41"/>
+              <path d="m17.66 17.66 1.41 1.41"/>
+              <path d="M2 12h2"/>
+              <path d="M20 12h2"/>
+              <path d="m6.34 17.66-1.41 1.41"/>
+              <path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <span class="logo-name">Weather</span>
+            <span class="logo-accent">Lab</span>
+          </div>
+        </div>
+      </a>
+      
+      <nav class="nav">
+        <a href="/" class="nav-link">Dashboard</a>
+        <a href="/map" class="nav-link active">World Map</a>
+      </nav>
+      
+      <div class="header-info">
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          <span class="live-text">Live</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="map-container">
+    <div class="map-wrapper" id="mapWrapper">
+      <svg 
+        id="worldMap" 
+        viewBox="-20 -10 400 220" 
+        preserveAspectRatio="xMidYMid meet"
+        class="world-map"
+      >
+        <!-- World map background -->
+        <rect x="-20" y="-10" width="400" height="220" fill="#e8f4f8" />
+        
+        <!-- Simplified continent shapes -->
+        <!-- North America -->
+        <path d="M20,30 Q30,25 50,30 L70,35 Q80,45 75,60 L65,75 Q55,85 45,80 L30,70 Q15,55 20,30" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.5"/>
+        
+        <!-- South America -->
+        <path d="M55,95 Q65,90 70,100 L75,130 Q70,155 60,165 L50,160 Q45,140 50,120 L55,95" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.5"/>
+        
+        <!-- Europe -->
+        <path d="M150,25 Q165,20 180,25 L190,35 Q195,45 185,55 L170,50 Q155,45 150,35 L150,25" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.5"/>
+        
+        <!-- Africa -->
+        <path d="M150,60 Q165,55 180,60 L190,90 Q185,130 170,145 L155,140 Q140,115 145,85 L150,60" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.5"/>
+        
+        <!-- Asia -->
+        <path d="M190,20 Q230,15 280,25 L320,40 Q340,55 330,75 L300,85 Q260,90 220,80 L195,65 Q185,45 190,20" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.5"/>
+        
+        <!-- Australia -->
+        <path d="M290,120 Q310,115 330,125 L340,145 Q335,165 315,170 L295,165 Q280,150 285,130 L290,120" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="0.5"/>
+        
+        <!-- Night overlay rect -->
+        <rect id="nightOverlay" x="-20" y="-10" width="200" height="220" fill="rgba(15,23,42,0.35)" class="night-overlay"/>
+        
+        <!-- City markers will be added here -->
+        <g id="cityMarkers"></g>
+      </svg>
+      
+      <!-- Tooltip -->
+      <div id="tooltip" class="tooltip hidden">
+        <div class="tooltip-header">
+          <span class="tooltip-city">City</span>
+          <span class="tooltip-time">00:00</span>
+        </div>
+        <div class="tooltip-temp">
+          <span class="tooltip-temp-value">--°</span>
+          <span class="tooltip-condition">Loading...</span>
+        </div>
+        <div class="tooltip-details">
+          <div class="tooltip-detail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>
+            </svg>
+            <span class="tooltip-feels">--°</span>
+          </div>
+          <div class="tooltip-detail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+            <span class="tooltip-humidity">--%</span>
+          </div>
+          <div class="tooltip-detail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+              <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+              <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+            </svg>
+            <span class="tooltip-wind">-- km/h</span>
+          </div>
+          <div class="tooltip-detail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+            <span class="tooltip-clouds">--%</span>
+          </div>
+        </div>
+        <div class="tooltip-range">
+          <span class="tooltip-high">H: --°</span>
+          <span class="tooltip-low">L: --°</span>
+        </div>
+        <div class="tooltip-daynight">
+          <span class="daynight-icon"></span>
+          <span class="daynight-text">--</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="map-legend">
+      <div class="legend-item">
+        <span class="legend-dot legend-day"></span>
+        <span>Day</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot legend-night"></span>
+        <span>Night</span>
+      </div>
+      <div class="legend-temps">
+        <span class="legend-cold">Cold</span>
+        <div class="legend-gradient"></div>
+        <span class="legend-hot">Hot</span>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 1rem 1.5rem;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .header-content {
+    max-width: 1800px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .logo-link {
+    text-decoration: none;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    color: var(--color-accent);
+  }
+
+  .logo-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .logo-text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.2rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .logo-name {
+    color: var(--color-text);
+  }
+
+  .logo-accent {
+    color: var(--color-accent);
+  }
+
+  .nav {
+    display: flex;
+    gap: 0.5rem;
+    background: var(--color-bg-elevated);
+    padding: 0.35rem;
+    border-radius: var(--radius-xl);
+  }
+
+  .nav-link {
+    padding: 0.6rem 1.2rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    transition: all 0.2s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--color-text);
+  }
+
+  .nav-link.active {
+    background: var(--color-accent);
+    color: white;
+  }
+
+  .header-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--color-success);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+    box-shadow: 0 0 8px rgba(22, 163, 74, 0.5);
+  }
+
+  .live-text {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-success);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .map-container {
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 2rem;
+    min-height: calc(100vh - 80px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .map-wrapper {
+    position: relative;
+    flex: 1;
+    background: var(--color-bg-card);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    min-height: 500px;
+  }
+
+  .world-map {
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+  }
+
+  .night-overlay {
+    transition: x 1s ease;
+    pointer-events: none;
+  }
+
+  .city-marker {
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .city-marker:hover {
+    transform: scale(1.3);
+  }
+
+  .marker-circle {
+    stroke: white;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+
+  .marker-temp {
+    font-family: var(--font-mono);
+    font-size: 5px;
+    font-weight: 700;
+    fill: var(--color-text);
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  .marker-night .marker-circle {
+    stroke: rgba(255,255,255,0.6);
+  }
+
+  .marker-night .marker-temp {
+    fill: white;
+  }
+
+  .tooltip {
+    position: absolute;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-card-hover);
+    pointer-events: none;
+    z-index: 1000;
+    min-width: 220px;
+    transition: opacity 0.2s ease;
+  }
+
+  .tooltip.hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .tooltip-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tooltip-city {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .tooltip-time {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    background: var(--color-accent-dim);
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .tooltip-temp {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .tooltip-temp-value {
+    font-family: var(--font-mono);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1;
+  }
+
+  .tooltip-condition {
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+  }
+
+  .tooltip-details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .tooltip-detail {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    background: var(--color-bg-elevated);
+    border-radius: var(--radius-sm);
+  }
+
+  .tooltip-detail svg {
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-dim);
+  }
+
+  .tooltip-detail span {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .tooltip-range {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .tooltip-high {
+    color: var(--color-hot);
+  }
+
+  .tooltip-low {
+    color: var(--color-cold);
+  }
+
+  .tooltip-daynight {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: var(--color-bg-elevated);
+    border-radius: var(--radius-sm);
+  }
+
+  .daynight-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+  }
+
+  .daynight-icon.day {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+  }
+
+  .daynight-icon.night {
+    background: linear-gradient(135deg, #1e3a5f, #0f172a);
+    box-shadow: inset 2px -2px 0 0 #fef3c7;
+  }
+
+  .daynight-text {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  .map-legend {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.25rem;
+    margin-top: 1.5rem;
+    background: var(--color-bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+  .legend-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+  }
+
+  .legend-day {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.4);
+  }
+
+  .legend-night {
+    background: linear-gradient(135deg, #1e3a5f, #0f172a);
+    box-shadow: inset 2px -2px 0 0 #fef3c7;
+  }
+
+  .legend-temps {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--color-text-dim);
+  }
+
+  .legend-gradient {
+    width: 120px;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #3b82f6, #22c55e, #eab308, #f97316, #ef4444);
+  }
+
+  .legend-cold {
+    color: var(--color-cold);
+    font-weight: 600;
+  }
+
+  .legend-hot {
+    color: var(--color-hot);
+    font-weight: 600;
+  }
+
+  @media (max-width: 768px) {
+    .map-container {
+      padding: 1rem;
+    }
+
+    .map-wrapper {
+      min-height: 400px;
+    }
+
+    .world-map {
+      min-height: 400px;
+    }
+
+    .nav {
+      display: none;
+    }
+
+    .map-legend {
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+  }
+</style>
+
+<script define:vars={{ cities }}>
+  const API_KEY = 'e1f10a1e78da46f5b10a1e78da96f525';
+  
+  const timezones = {
+    'AMS': 'Europe/Amsterdam',
+    'ANK': 'Europe/Istanbul',
+    'ATL': 'America/New_York',
+    'AUS': 'America/Chicago',
+    'BEI': 'Asia/Shanghai',
+    'BUE': 'America/Argentina/Buenos_Aires',
+    'BUS': 'Asia/Seoul',
+    'CDU': 'Asia/Shanghai',
+    'CHI': 'America/Chicago',
+    'CHQ': 'Asia/Shanghai',
+    'DAL': 'America/Chicago',
+    'DEN': 'America/Denver',
+    'HEL': 'Europe/Helsinki',
+    'HKG': 'Asia/Hong_Kong',
+    'HOU': 'America/Chicago',
+    'IST': 'Europe/Istanbul',
+    'JKT': 'Asia/Jakarta',
+    'KUL': 'Asia/Kuala_Lumpur',
+    'LAX': 'America/Los_Angeles',
+    'LCK': 'Asia/Kolkata',
+    'LON': 'Europe/London',
+    'MAD': 'Europe/Madrid',
+    'MEX': 'America/Mexico_City',
+    'MIA': 'America/New_York',
+    'MIL': 'Europe/Rome',
+    'MOW': 'Europe/Moscow',
+    'MUC': 'Europe/Berlin',
+    'NYC': 'America/New_York',
+    'PAR': 'Europe/Paris',
+    'PTY': 'America/Panama',
+    'SAO': 'America/Sao_Paulo',
+    'SEA': 'America/Los_Angeles',
+    'SEL': 'Asia/Seoul',
+    'SFO': 'America/Los_Angeles',
+    'SHA': 'Asia/Shanghai',
+    'SHZ': 'Asia/Shanghai',
+    'SIN': 'Asia/Singapore',
+    'TAI': 'Asia/Taipei',
+    'TLV': 'Asia/Jerusalem',
+    'TOK': 'Asia/Tokyo',
+    'TOR': 'America/Toronto',
+    'WAW': 'Europe/Warsaw',
+    'WLG': 'Pacific/Auckland',
+    'WUH': 'Asia/Shanghai'
+  };
+
+  const weatherData = new Map();
+
+  function latLonToXY(lat, lon) {
+    const x = ((lon + 180) / 360) * 360;
+    const y = ((90 - lat) / 180) * 200;
+    return { x, y };
+  }
+
+  function getLocalTime(cityKey) {
+    const tz = timezones[cityKey];
+    if (!tz) return '--:--';
+    try {
+      return new Date().toLocaleTimeString('en-GB', { 
+        timeZone: tz, 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false 
+      });
+    } catch {
+      return '--:--';
+    }
+  }
+
+  function isNightTime(cityKey) {
+    const tz = timezones[cityKey];
+    if (!tz) return false;
+    try {
+      const hour = parseInt(new Date().toLocaleTimeString('en-GB', { 
+        timeZone: tz, 
+        hour: '2-digit',
+        hour12: false 
+      }));
+      return hour < 6 || hour >= 20;
+    } catch {
+      return false;
+    }
+  }
+
+  function getTempColor(tempC) {
+    if (tempC <= 0) return '#3b82f6';
+    if (tempC <= 10) return '#22c55e';
+    if (tempC <= 20) return '#84cc16';
+    if (tempC <= 30) return '#eab308';
+    if (tempC <= 35) return '#f97316';
+    return '#ef4444';
+  }
+
+  function createMarker(city, data) {
+    const { x, y } = latLonToXY(city.lat, city.lon);
+    const isNight = isNightTime(city.key);
+    const temp = data?.tempC ?? '--';
+    const color = data?.tempC !== undefined ? getTempColor(data.tempC) : '#94a3b8';
+    
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', `city-marker ${isNight ? 'marker-night' : ''}`);
+    g.setAttribute('data-key', city.key);
+    g.setAttribute('transform', `translate(${x}, ${y})`);
+    
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('class', 'marker-circle');
+    circle.setAttribute('r', '8');
+    circle.setAttribute('fill', color);
+    
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('class', 'marker-temp');
+    text.setAttribute('y', '15');
+    text.textContent = temp !== '--' ? `${temp}°` : '';
+    
+    g.appendChild(circle);
+    g.appendChild(text);
+    
+    return g;
+  }
+
+  function updateNightOverlay() {
+    const now = new Date();
+    const utcHours = now.getUTCHours();
+    const utcMinutes = now.getUTCMinutes();
+    
+    const totalMinutes = utcHours * 60 + utcMinutes;
+    const dayProgress = totalMinutes / 1440;
+    
+    const nightCenterX = (dayProgress * 360 + 180) % 360 - 20;
+    
+    const overlay = document.getElementById('nightOverlay');
+    if (overlay) {
+      overlay.setAttribute('x', nightCenterX - 100);
+    }
+  }
+
+  async function fetchWeather(lat, lon) {
+    const url = `https://api.weather.com/v3/wx/observations/current?geocode=${lat},${lon}&format=json&units=m&language=en-US&apiKey=${API_KEY}`;
+    
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      
+      return {
+        tempC: Math.round(data.temperature ?? 0),
+        tempF: Math.round((data.temperature ?? 0) * 9/5 + 32),
+        feelsLikeC: Math.round(data.temperatureFeelsLike ?? data.temperature ?? 0),
+        humidity: data.relativeHumidity ?? 0,
+        windSpeed: Math.round(data.windSpeed ?? 0),
+        cloudCover: data.cloudCoverPhrase ?? `${data.cloudCover ?? 0}%`,
+        condition: data.wxPhraseLong ?? 'Unknown',
+        tempHighC: Math.round((data.temperatureMax24Hour ?? data.temperature ?? 0)),
+        tempLowC: Math.round((data.temperatureMin24Hour ?? data.temperature ?? 0))
+      };
+    } catch (e) {
+      console.error('Weather fetch error:', e);
+      return null;
+    }
+  }
+
+  function showTooltip(event, city, data) {
+    const tooltip = document.getElementById('tooltip');
+    const wrapper = document.getElementById('mapWrapper');
+    
+    if (!tooltip || !wrapper) return;
+    
+    const rect = wrapper.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    
+    const tooltipWidth = 220;
+    const tooltipHeight = 280;
+    
+    let left = x + 15;
+    let top = y - 10;
+    
+    if (left + tooltipWidth > rect.width) {
+      left = x - tooltipWidth - 15;
+    }
+    if (top + tooltipHeight > rect.height) {
+      top = rect.height - tooltipHeight - 10;
+    }
+    if (top < 10) top = 10;
+    
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    
+    const isNight = isNightTime(city.key);
+    const localTime = getLocalTime(city.key);
+    const isUSA = city.usa;
+    
+    tooltip.querySelector('.tooltip-city').textContent = city.city;
+    tooltip.querySelector('.tooltip-time').textContent = localTime;
+    
+    if (data) {
+      const tempDisplay = isUSA ? `${data.tempF}°F` : `${data.tempC}°C`;
+      tooltip.querySelector('.tooltip-temp-value').textContent = tempDisplay;
+      tooltip.querySelector('.tooltip-condition').textContent = data.condition;
+      tooltip.querySelector('.tooltip-feels').textContent = isUSA ? `${Math.round(data.feelsLikeC * 9/5 + 32)}°F` : `${data.feelsLikeC}°C`;
+      tooltip.querySelector('.tooltip-humidity').textContent = `${data.humidity}%`;
+      tooltip.querySelector('.tooltip-wind').textContent = `${data.windSpeed} km/h`;
+      tooltip.querySelector('.tooltip-clouds').textContent = data.cloudCover;
+      tooltip.querySelector('.tooltip-high').textContent = isUSA ? `H: ${Math.round(data.tempHighC * 9/5 + 32)}°F` : `H: ${data.tempHighC}°C`;
+      tooltip.querySelector('.tooltip-low').textContent = isUSA ? `L: ${Math.round(data.tempLowC * 9/5 + 32)}°F` : `L: ${data.tempLowC}°C`;
+    } else {
+      tooltip.querySelector('.tooltip-temp-value').textContent = '--°';
+      tooltip.querySelector('.tooltip-condition').textContent = 'Loading...';
+    }
+    
+    const daynightIcon = tooltip.querySelector('.daynight-icon');
+    const daynightText = tooltip.querySelector('.daynight-text');
+    
+    daynightIcon.className = `daynight-icon ${isNight ? 'night' : 'day'}`;
+    daynightText.textContent = isNight ? 'Night time' : 'Day time';
+    
+    tooltip.classList.remove('hidden');
+  }
+
+  function hideTooltip() {
+    const tooltip = document.getElementById('tooltip');
+    if (tooltip) {
+      tooltip.classList.add('hidden');
+    }
+  }
+
+  async function initMap() {
+    const markersGroup = document.getElementById('cityMarkers');
+    if (!markersGroup) return;
+    
+    cities.forEach(city => {
+      const marker = createMarker(city, null);
+      markersGroup.appendChild(marker);
+    });
+    
+    document.querySelectorAll('.city-marker').forEach(marker => {
+      const key = marker.getAttribute('data-key');
+      const city = cities.find(c => c.key === key);
+      
+      marker.addEventListener('mouseenter', (e) => {
+        const data = weatherData.get(key);
+        showTooltip(e, city, data);
+      });
+      
+      marker.addEventListener('mousemove', (e) => {
+        const data = weatherData.get(key);
+        showTooltip(e, city, data);
+      });
+      
+      marker.addEventListener('mouseleave', hideTooltip);
+    });
+    
+    for (let i = 0; i < cities.length; i += 6) {
+      const batch = cities.slice(i, i + 6);
+      
+      await Promise.all(batch.map(async (city) => {
+        const data = await fetchWeather(city.lat, city.lon);
+        if (data) {
+          weatherData.set(city.key, data);
+          
+          const marker = document.querySelector(`.city-marker[data-key="${city.key}"]`);
+          if (marker) {
+            const circle = marker.querySelector('.marker-circle');
+            const text = marker.querySelector('.marker-temp');
+            
+            circle.setAttribute('fill', getTempColor(data.tempC));
+            text.textContent = `${data.tempC}°`;
+          }
+        }
+      }));
+      
+      if (i + 6 < cities.length) {
+        await new Promise(r => setTimeout(r, 150));
+      }
+    }
+    
+    updateNightOverlay();
+    setInterval(updateNightOverlay, 60000);
+    
+    setInterval(() => {
+      document.querySelectorAll('.city-marker').forEach(marker => {
+        const key = marker.getAttribute('data-key');
+        const isNight = isNightTime(key);
+        marker.classList.toggle('marker-night', isNight);
+      });
+    }, 60000);
+  }
+
+  initMap();
+</script>
